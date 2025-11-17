@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Wishlist;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ProductController extends Controller
 {
@@ -65,7 +67,19 @@ class ProductController extends Controller
         $minPrice = Product::where('is_active', true)->min('price') ?? 0;
         $maxPrice = Product::where('is_active', true)->max('price') ?? 1000;
 
-        return view('products.index', compact('products', 'categories', 'minPrice', 'maxPrice'));
+        // Get wishlist product IDs
+        $wishlistProductIds = [];
+        if (Auth::check()) {
+            $wishlistProductIds = Wishlist::where('user_id', Auth::id())
+                ->pluck('product_id')
+                ->toArray();
+        } else {
+            $wishlistProductIds = Wishlist::where('session_id', session()->getId())
+                ->pluck('product_id')
+                ->toArray();
+        }
+
+        return view('products.index', compact('products', 'categories', 'minPrice', 'maxPrice', 'wishlistProductIds'));
     }
 
     /**

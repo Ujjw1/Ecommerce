@@ -27,6 +27,19 @@ Route::get('/checkout/success/{order}', [\App\Http\Controllers\CheckoutControlle
 Route::get('/checkout/esewa/success', [\App\Http\Controllers\CheckoutController::class, 'esewaSuccess'])->name('checkout.esewa.success');
 Route::get('/checkout/esewa/failure', [\App\Http\Controllers\CheckoutController::class, 'esewaFailure'])->name('checkout.esewa.failure');
 
+// Coupon Routes
+Route::post('/coupons/apply', [\App\Http\Controllers\CouponController::class, 'apply'])->name('coupons.apply');
+Route::post('/coupons/remove', [\App\Http\Controllers\CouponController::class, 'remove'])->name('coupons.remove');
+
+// Wishlist Routes
+Route::get('/wishlist', [\App\Http\Controllers\WishlistController::class, 'index'])->name('wishlist.index');
+Route::post('/wishlist/add/{product}', [\App\Http\Controllers\WishlistController::class, 'add'])->name('wishlist.add');
+Route::post('/wishlist/remove/{product}', [\App\Http\Controllers\WishlistController::class, 'remove'])->name('wishlist.remove');
+Route::post('/wishlist/move-to-cart/{product}', [\App\Http\Controllers\WishlistController::class, 'moveToCart'])->name('wishlist.moveToCart');
+
+// Currency Routes
+Route::post('/currency/set', [\App\Http\Controllers\CurrencyController::class, 'set'])->name('currency.set');
+
 // User Authentication Routes
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
@@ -76,5 +89,33 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
         'edit' => 'admin.categories.edit',
         'update' => 'admin.categories.update',
         'destroy' => 'admin.categories.destroy',
+    ]);
+    
+    // Roles & Permissions Management
+    Route::resource('roles', \App\Http\Controllers\Admin\RoleController::class)->names([
+        'index' => 'admin.roles.index',
+        'create' => 'admin.roles.create',
+        'store' => 'admin.roles.store',
+        'show' => 'admin.roles.show',
+        'edit' => 'admin.roles.edit',
+        'update' => 'admin.roles.update',
+        'destroy' => 'admin.roles.destroy',
+    ]);
+    
+    Route::resource('permissions', \App\Http\Controllers\Admin\PermissionController::class)->names([
+        'index' => 'admin.permissions.index',
+        'create' => 'admin.permissions.create',
+        'store' => 'admin.permissions.store',
+        'edit' => 'admin.permissions.edit',
+        'update' => 'admin.permissions.update',
+        'destroy' => 'admin.permissions.destroy',
+    ]);
+    
+    // Users Management
+    Route::resource('users', \App\Http\Controllers\Admin\UserController::class)->only(['index', 'edit', 'update', 'destroy'])->names([
+        'index' => 'admin.users.index',
+        'edit' => 'admin.users.edit',
+        'update' => 'admin.users.update',
+        'destroy' => 'admin.users.destroy',
     ]);
 });

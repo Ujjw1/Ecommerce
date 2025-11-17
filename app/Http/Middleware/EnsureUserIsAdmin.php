@@ -25,7 +25,8 @@ class EnsureUserIsAdmin
             return redirect('/admin/login');
         }
 
-        if (!Auth::user()->isAdmin()) {
+        // Check if user has admin role or is_admin flag (for backward compatibility)
+        if (!Auth::user()->hasRole('admin') && !Auth::user()->isAdmin()) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'message' => 'Access denied. Admin privileges required.',

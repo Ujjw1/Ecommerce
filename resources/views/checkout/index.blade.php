@@ -6,6 +6,10 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Checkout - {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @php
+        $currencyService = new \App\Services\CurrencyService();
+        $currentCurrency = $currency ?? 'USD';
+    @endphp
     <style>
         .payment-option {
             transition: all 0.3s ease;
@@ -327,22 +331,42 @@
                                 <div class="flex-1 min-w-0">
                                     <h3 class="font-semibold text-gray-900 truncate">{{ $item['product']->name }}</h3>
                                     <p class="text-sm text-gray-500">Qty: {{ $item['quantity'] }}</p>
-                                    <p class="text-lg font-bold text-gray-900 mt-1">${{ number_format($item['subtotal'], 2) }}</p>
+                                    <p class="text-lg font-bold text-gray-900 mt-1">{{ $currencyService->format($item['subtotal'], $currentCurrency) }}</p>
                                 </div>
                             </div>
                         @endforeach
                         <div class="space-y-3 pt-4">
                             <div class="flex justify-between text-gray-600">
                                 <span>Subtotal</span>
-                                <span class="font-semibold">${{ number_format($subtotal, 2) }}</span>
+                                <span class="font-semibold">{{ $currencyService->format($subtotal, $currentCurrency) }}</span>
+                            </div>
+                            <div class="flex justify-between text-gray-600">
+                                <span>Tax</span>
+                                <span class="font-semibold">{{ $currencyService->format($tax ?? 0, $currentCurrency) }}</span>
                             </div>
                             <div class="flex justify-between text-gray-600">
                                 <span>Shipping</span>
-                                <span class="font-semibold">${{ number_format($shipping, 2) }}</span>
+                                <span class="font-semibold">{{ $currencyService->format($shipping ?? 0, $currentCurrency) }}</span>
                             </div>
+                            @if(($discount ?? 0) > 0)
+                                <div class="flex justify-between text-green-600">
+                                    <span>Discount</span>
+                                    <span class="font-semibold">-{{ $currencyService->format($discount, $currentCurrency) }}</span>
+                                </div>
+                            @endif
+                            @if(isset($estimatedDelivery))
+                                <div class="p-2 bg-blue-50 border border-blue-200 rounded-md">
+                                    <p class="text-xs text-blue-800">
+                                        <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                        Est. Delivery: {{ $estimatedDelivery }}
+                                    </p>
+                                </div>
+                            @endif
                             <div class="flex justify-between text-2xl font-bold text-gray-900 pt-4 border-t-2 border-gray-200">
-                                <span>Total</span>
-                                <span class="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">${{ number_format($total, 2) }}</span>
+                                <span>Grand Total</span>
+                                <span class="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">{{ $currencyService->format($total, $currentCurrency) }}</span>
                             </div>
                         </div>
                     </div>

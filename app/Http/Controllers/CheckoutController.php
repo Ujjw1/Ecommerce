@@ -7,8 +7,11 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Models\Coupon;
 use App\Notifications\NewOrderNotification;
 use App\Services\EsewaService;
+use App\Services\TaxShippingService;
+use App\Services\CurrencyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -28,11 +31,14 @@ class CheckoutController extends Controller
 
         $cartItems = [];
         $subtotal = 0;
+        $currency = session()->get('currency', 'USD');
+        $currencyService = new CurrencyService();
 
         foreach ($cart as $productId => $item) {
             $product = Product::find($productId);
             if ($product && $product->is_active) {
-                $itemTotal = $product->price * $item['quantity'];
+                $price = $currencyService->convert($product->price, 'USD', $currency);
+                $itemTotal = $price * $item['quantity'];
                 $subtotal += $itemTotal;
                 $cartItems[] = [
                     'product' => $product,
@@ -42,10 +48,27 @@ class CheckoutController extends Controller
             }
         }
 
-        $shipping = 10.00; // Mock shipping cost
-        $total = $subtotal + $shipping;
+        // Calculate tax and shipping
+        $taxShippingService = new TaxShippingService();
+        $country = session()->get('shipping_country', 'Nepal');
+        $tax = $taxShippingService->calculateTax($subtotal, $country);
+        $shipping = $taxShippingService->calculateShipping($subtotal, $country);
+        $estimatedDelivery = $taxShippingService->estimateDelivery($country);
 
-        return view('checkout.index', compact('cartItems', 'subtotal', 'shipping', 'total'));
+        // Apply coupon discount
+        $appliedCoupon = session()->get('applied_coupon');
+        $discount = 0;
+        $coupon = null;
+        if ($appliedCoupon) {
+            $coupon = Coupon::find($appliedCoupon['id']);
+            if ($coupon) {
+                $discount = $coupon->calculateDiscount($subtotal);
+            }
+        }
+
+        $total = $subtotal + $tax + $shipping - $discount;
+
+        return view('checkout.index', compact('cartItems', 'subtotal', 'tax', 'shipping', 'discount', 'total', 'currency', 'estimatedDelivery', 'coupon'));
     }
 
     /**
@@ -85,6 +108,9 @@ class CheckoutController extends Controller
         // Calculate totals
         $cartItems = [];
         $subtotal = 0;
+        $currency = session()->get('currency', 'USD');
+        $currencyService = new CurrencyService();
+        $taxShippingService = new TaxShippingService();
 
         foreach ($cart as $productId => $item) {
             $product = Product::find($productId);
@@ -93,19 +119,41 @@ class CheckoutController extends Controller
                 if ($item['quantity'] > $product->stock) {
                     return back()->with('error', "Insufficient stock for {$product->name}.")->withInput();
                 }
-                $itemTotal = $product->price * $item['quantity'];
+                $price = $currencyService->convert($product->price, 'USD', $currency);
+                $itemTotal = $price * $item['quantity'];
                 $subtotal += $itemTotal;
                 $cartItems[] = [
                     'product' => $product,
                     'quantity' => $item['quantity'],
-                    'price' => $product->price,
+                    'price' => $price,
                     'subtotal' => $itemTotal,
                 ];
             }
         }
 
-        $shipping = 10.00;
-        $total = $subtotal + $shipping;
+        // Calculate tax and shipping
+        $country = $validated['shipping_country'];
+        $tax = $taxShippingService->calculateTax($subtotal, $country);
+        $shipping = $taxShippingService->calculateShipping($subtotal, $country);
+        $estimatedDelivery = $taxShippingService->estimateDelivery($country);
+
+        // Apply coupon discount
+        $appliedCoupon = session()->get('applied_coupon');
+        $discount = 0;
+        $couponId = null;
+        if ($appliedCoupon) {
+            $coupon = Coupon::find($appliedCoupon['id']);
+            if ($coupon && $coupon->isValid($subtotal)) {
+                $discount = $coupon->calculateDiscount($subtotal);
+                $couponId = $coupon->id;
+                $coupon->increment('used_count');
+            }
+        }
+
+        $total = $subtotal + $tax + $shipping - $discount;
+
+        // Store country and currency in session for future use
+        session()->put('shipping_country', $country);
 
         // Format addresses
         $shippingAddress = implode(', ', [
@@ -133,6 +181,13 @@ class CheckoutController extends Controller
                 'user_id' => Auth::id() ?? null,
                 'order_number' => Order::generateOrderNumber(),
                 'total_amount' => $total,
+                'subtotal' => $subtotal,
+                'tax_amount' => $tax,
+                'shipping_amount' => $shipping,
+                'discount_amount' => $discount,
+                'coupon_id' => $couponId,
+                'currency' => $currency,
+                'estimated_delivery' => $estimatedDelivery,
                 'status' => 'pending',
                 'shipping_address' => $shippingAddress,
                 'billing_address' => $billingAddress,
@@ -185,6 +240,13 @@ class CheckoutController extends Controller
             'user_id' => Auth::id() ?? null,
             'order_number' => Order::generateOrderNumber(),
             'total_amount' => $total,
+            'subtotal' => $subtotal,
+            'tax_amount' => $tax,
+            'shipping_amount' => $shipping,
+            'discount_amount' => $discount,
+            'coupon_id' => $couponId,
+            'currency' => $currency,
+            'estimated_delivery' => $estimatedDelivery,
             'status' => $validated['payment_method'] === 'cod' ? 'pending' : 'processing',
             'shipping_address' => $shippingAddress,
             'billing_address' => $billingAddress,
@@ -231,8 +293,9 @@ class CheckoutController extends Controller
             \Log::error('Failed to send admin notification: ' . $e->getMessage());
         }
 
-        // Clear cart
+        // Clear cart and coupon
         session()->forget('cart');
+        session()->forget('applied_coupon');
 
         return redirect()->route('checkout.success', $order)->with('success', 'Order placed successfully!');
     }

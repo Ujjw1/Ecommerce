@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Services\TaxShippingService;
+use App\Services\CurrencyService;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
@@ -14,19 +16,43 @@ class CartController extends Controller
     {
         $cart = session()->get('cart', []);
         $cartItems = [];
-        $total = 0;
+        $subtotal = 0;
+
+        $currency = session()->get('currency', 'USD');
+        $currencyService = new CurrencyService();
 
         foreach ($cart as $productId => $item) {
             $product = Product::find($productId);
             if ($product && $product->is_active) {
+                // Convert price to selected currency
+                $price = $currencyService->convert($product->price, 'USD', $currency);
                 $item['product'] = $product;
-                $item['subtotal'] = $product->price * $item['quantity'];
-                $total += $item['subtotal'];
+                $item['subtotal'] = $price * $item['quantity'];
+                $subtotal += $item['subtotal'];
                 $cartItems[$productId] = $item;
             }
         }
 
-        return view('cart.index', compact('cartItems', 'total'));
+        // Calculate tax and shipping
+        $taxShippingService = new TaxShippingService();
+        $country = session()->get('shipping_country', 'Nepal');
+        $tax = $taxShippingService->calculateTax($subtotal, $country);
+        $shipping = $taxShippingService->calculateShipping($subtotal, $country);
+        $estimatedDelivery = $taxShippingService->estimateDelivery($country);
+
+        // Apply coupon discount
+        $appliedCoupon = session()->get('applied_coupon');
+        $discount = 0;
+        if ($appliedCoupon) {
+            $coupon = \App\Models\Coupon::find($appliedCoupon['id']);
+            if ($coupon) {
+                $discount = $coupon->calculateDiscount($subtotal);
+            }
+        }
+
+        $total = $subtotal + $tax + $shipping - $discount;
+
+        return view('cart.index', compact('cartItems', 'subtotal', 'tax', 'shipping', 'discount', 'total', 'currency', 'estimatedDelivery'));
     }
 
     /**

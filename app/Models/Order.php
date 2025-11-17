@@ -15,15 +15,26 @@ class Order extends Model
         'user_id',
         'order_number',
         'total_amount',
+        'subtotal',
+        'tax_amount',
+        'shipping_amount',
+        'discount_amount',
         'status',
         'shipping_address',
         'billing_address',
         'phone',
         'notes',
+        'coupon_id',
+        'currency',
+        'estimated_delivery',
     ];
 
     protected $casts = [
         'total_amount' => 'decimal:2',
+        'subtotal' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
+        'shipping_amount' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
     ];
 
     /**
@@ -40,6 +51,14 @@ class Order extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * Get the coupon used for this order.
+     */
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     /**

@@ -6,6 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Products - {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @php
+        $currencyService = new \App\Services\CurrencyService();
+    @endphp
     <style>
         @keyframes shimmer {
             0% {
@@ -100,104 +103,213 @@
         </div>
 
         <!-- Mobile Filter Toggle Button -->
-        <button onclick="toggleFilters()" class="lg:hidden w-full mb-4 bg-white hover:bg-gray-50 text-gray-700 font-medium py-3 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 transition-all hover:shadow-lg">
+        <button onclick="toggleFilters()" class="lg:hidden w-full mb-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-3.5 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transition-all hover:shadow-xl transform hover:scale-[1.02]">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
             </svg>
-            <span>Filters</span>
+            <span>Show Filters</span>
         </button>
 
         <div class="flex flex-col lg:flex-row gap-6 lg:gap-8">
-            <!-- Modern Sidebar Filters -->
-            <aside id="filters-sidebar" class="hidden lg:block w-full lg:w-72 flex-shrink-0">
-                <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-6 lg:sticky lg:top-24 border border-gray-100">
-                    <div class="flex items-center justify-between mb-6">
-                        <h2 class="text-xl font-bold text-gray-900">Filters</h2>
-                        <button onclick="clearFilters()" class="text-sm text-blue-600 hover:text-blue-700 font-medium">
-                            Clear All
+            <!-- Redesigned Modern Sidebar Filters -->
+            <aside id="filters-sidebar" class="hidden lg:block w-full lg:w-80 flex-shrink-0">
+                <div class="bg-white/90 backdrop-blur-md rounded-3xl shadow-2xl p-6 lg:p-8 lg:sticky lg:top-24 border border-gray-200/50">
+                    <!-- Header with Icon -->
+                    <div class="flex items-center justify-between mb-8 pb-6 border-b border-gray-200">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-xl flex items-center justify-center shadow-lg">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-900">Filters</h2>
+                                <p class="text-xs text-gray-500 mt-0.5">Refine your search</p>
+                            </div>
+                        </div>
+                        <button onclick="clearFilters()" class="px-3 py-1.5 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                            Clear
                         </button>
                     </div>
                     
-                    <!-- Search -->
+                    <!-- Search Section -->
                     <div class="mb-6">
-                        <label for="search" class="block text-sm font-semibold text-gray-700 mb-2">Search</label>
-                        <div class="relative">
+                        <label for="search" class="flex items-center gap-2 text-sm font-bold text-gray-700 mb-3">
+                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            Search Products
+                        </label>
+                        <div class="relative group">
                             <input type="text" 
                                    id="search" 
                                    name="search" 
                                    value="{{ request('search') }}"
-                                   placeholder="Search products..."
-                                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
+                                   placeholder="Type to search..."
+                                   class="w-full pl-12 pr-4 py-3.5 rounded-xl border-2 border-gray-200 bg-gray-50 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all shadow-sm hover:shadow-md group-hover:border-gray-300"
                                    onkeyup="handleSearch(this.value)">
-                            <svg class="absolute left-3 top-3 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                            </svg>
+                            <div class="absolute left-4 top-1/2 -translate-y-1/2">
+                                <svg class="w-5 h-5 text-gray-400 group-focus-within:text-blue-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Category Filter -->
                     <div class="mb-6">
-                        <label for="category" class="block text-sm font-semibold text-gray-700 mb-2">Category</label>
-                        <select id="category" 
-                                name="category"
-                                onchange="applyFilters()"
-                                class="w-full px-4 py-2.5 rounded-xl border border-gray-300 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all bg-white">
-                            <option value="">All Categories</option>
-                            @foreach($categories as $category)
-                                <option value="{{ $category->id }}" {{ request('category') == $category->id ? 'selected' : '' }}>
-                                    {{ $category->name }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <label for="category" class="flex items-center gap-2 text-sm font-bold text-gray-700 mb-3">
+                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
+                            </svg>
+                            Category
+                        </label>
+                        <div class="relative">
+                            <select id="category" 
+                                    name="category"
+                                    onchange="applyFilters()"
+                                    class="w-full px-4 py-3.5 rounded-xl border-2 border-gray-200 bg-gray-50 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all shadow-sm hover:shadow-md appearance-none cursor-pointer">
+                                <option value="">All Categories</option>
+                                @foreach($categories as $category)
+                                    <option value="{{ $category->id }}" {{ request('category') == $category->id ? 'selected' : '' }}>
+                                        {{ $category->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Price Range Filter -->
                     <div class="mb-6">
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Price Range</label>
-                        <div class="flex gap-2">
-                            <input type="number" 
-                                   id="min_price" 
-                                   name="min_price" 
-                                   value="{{ request('min_price', $minPrice) }}"
-                                   placeholder="Min"
-                                   step="0.01"
-                                   min="0"
-                                   onchange="applyFilters()"
-                                   class="w-full px-4 py-2.5 rounded-xl border border-gray-300 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all">
-                            <input type="number" 
-                                   id="max_price" 
-                                   name="max_price" 
-                                   value="{{ request('max_price', $maxPrice) }}"
-                                   placeholder="Max"
-                                   step="0.01"
-                                   min="0"
-                                   onchange="applyFilters()"
-                                   class="w-full px-4 py-2.5 rounded-xl border border-gray-300 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all">
+                        <label class="flex items-center gap-2 text-sm font-bold text-gray-700 mb-3">
+                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Price Range
+                        </label>
+                        <div class="space-y-3">
+                            <div class="flex gap-3">
+                                <div class="flex-1">
+                                    <label for="min_price" class="block text-xs text-gray-500 mb-1.5">Min Price</label>
+                                    <div class="relative">
+                                        <input type="number" 
+                                               id="min_price" 
+                                               name="min_price" 
+                                               value="{{ request('min_price', $minPrice) }}"
+                                               placeholder="0.00"
+                                               step="0.01"
+                                               min="0"
+                                               onchange="applyFilters()"
+                                               class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 bg-gray-50 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all shadow-sm hover:shadow-md">
+                                    </div>
+                                </div>
+                                <div class="flex-1">
+                                    <label for="max_price" class="block text-xs text-gray-500 mb-1.5">Max Price</label>
+                                    <div class="relative">
+                                        <input type="number" 
+                                               id="max_price" 
+                                               name="max_price" 
+                                               value="{{ request('max_price', $maxPrice) }}"
+                                               placeholder="0.00"
+                                               step="0.01"
+                                               min="0"
+                                               onchange="applyFilters()"
+                                               class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 bg-gray-50 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all shadow-sm hover:shadow-md">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs text-gray-500 bg-gray-50 px-3 py-2 rounded-lg">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span>Range: {{ $currencyService->format($minPrice, session()->get('currency', 'USD')) }} - {{ $currencyService->format($maxPrice, session()->get('currency', 'USD')) }}</span>
+                            </div>
                         </div>
                     </div>
+
+                    <!-- Active Filters Badge -->
+                    @if(request('search') || request('category') || request('min_price') || request('max_price'))
+                        <div class="mt-6 pt-6 border-t border-gray-200">
+                            <p class="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Active Filters</p>
+                            <div class="flex flex-wrap gap-2">
+                                @if(request('search'))
+                                    <span class="px-3 py-1.5 bg-blue-100 text-blue-700 text-xs font-medium rounded-full flex items-center gap-1.5">
+                                        Search: {{ request('search') }}
+                                        <button onclick="clearSearch()" class="hover:text-blue-900">
+                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                                            </svg>
+                                        </button>
+                                    </span>
+                                @endif
+                                @if(request('category'))
+                                    <span class="px-3 py-1.5 bg-purple-100 text-purple-700 text-xs font-medium rounded-full flex items-center gap-1.5">
+                                        {{ $categories->firstWhere('id', request('category'))->name ?? 'Category' }}
+                                        <button onclick="clearCategory()" class="hover:text-purple-900">
+                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                                            </svg>
+                                        </button>
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </aside>
 
             <!-- Main Content -->
             <main class="flex-1 min-w-0">
-                <!-- Sort and Results Count -->
-                <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-4 sm:p-5 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border border-gray-100">
-                    <div class="text-sm text-gray-600">
-                        Showing <span class="font-semibold text-gray-900">{{ $products->firstItem() ?? 0 }}</span> to 
-                        <span class="font-semibold text-gray-900">{{ $products->lastItem() ?? 0 }}</span> of 
-                        <span class="font-semibold text-gray-900">{{ $products->total() }}</span> products
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <label for="sort" class="text-sm font-semibold text-gray-700">Sort by:</label>
-                        <select id="sort" 
-                                name="sort"
-                                onchange="applyFilters()"
-                                class="px-4 py-2 rounded-xl border border-gray-300 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all bg-white">
-                            <option value="newest" {{ request('sort') == 'newest' ? 'selected' : '' }}>Newest</option>
-                            <option value="oldest" {{ request('sort') == 'oldest' ? 'selected' : '' }}>Oldest</option>
-                            <option value="price_low" {{ request('sort') == 'price_low' ? 'selected' : '' }}>Price: Low to High</option>
-                            <option value="price_high" {{ request('sort') == 'price_high' ? 'selected' : '' }}>Price: High to Low</option>
-                        </select>
+                <!-- Redesigned Sort and Results Count -->
+                <div class="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-5 sm:p-6 mb-6 border border-gray-200/50">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-xl flex items-center justify-center shadow-lg">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-600">
+                                    Showing <span class="font-bold text-gray-900">{{ $products->firstItem() ?? 0 }}</span> to 
+                                    <span class="font-bold text-gray-900">{{ $products->lastItem() ?? 0 }}</span> of 
+                                    <span class="font-bold text-gray-900">{{ $products->total() }}</span> products
+                                </p>
+                                <p class="text-xs text-gray-500 mt-0.5">Found matching results</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 w-full sm:w-auto">
+                            <label for="sort" class="flex items-center gap-2 text-sm font-bold text-gray-700 whitespace-nowrap">
+                                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4"></path>
+                                </svg>
+                                Sort:
+                            </label>
+                            <div class="relative flex-1 sm:flex-initial">
+                                <select id="sort" 
+                                        name="sort"
+                                        onchange="applyFilters()"
+                                        class="w-full sm:w-auto px-4 py-2.5 pr-10 rounded-xl border-2 border-gray-200 bg-gray-50 focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all shadow-sm hover:shadow-md appearance-none cursor-pointer">
+                                    <option value="newest" {{ request('sort') == 'newest' ? 'selected' : '' }}>Newest First</option>
+                                    <option value="oldest" {{ request('sort') == 'oldest' ? 'selected' : '' }}>Oldest First</option>
+                                    <option value="price_low" {{ request('sort') == 'price_low' ? 'selected' : '' }}>Price: Low to High</option>
+                                    <option value="price_high" {{ request('sort') == 'price_high' ? 'selected' : '' }}>Price: High to Low</option>
+                                </select>
+                                <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -268,6 +380,21 @@
                                                 <span class="px-3 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-orange-500/90 to-red-500/90 backdrop-blur-md rounded-full shadow-lg border border-white/20">
                                                     Only {{ $product->stock }} left
                                                 </span>
+                                            </div>
+                                        @else
+                                            <!-- Wishlist Button (only show when stock badge is not shown) -->
+                                            <div class="absolute top-4 right-4 z-10">
+                                                @php
+                                                    $inWishlist = in_array($product->id, $wishlistProductIds ?? []);
+                                                @endphp
+                                                <form action="{{ $inWishlist ? route('wishlist.remove', $product) : route('wishlist.add', $product) }}" method="POST" class="inline">
+                                                    @csrf
+                                                    <button type="submit" class="p-2 bg-white/90 backdrop-blur-sm rounded-full shadow-lg hover:bg-white transition-all transform hover:scale-110">
+                                                        <svg class="w-5 h-5 {{ $inWishlist ? 'text-red-500 fill-current' : 'text-gray-600' }}" fill="{{ $inWishlist ? 'currentColor' : 'none' }}" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                                                        </svg>
+                                                    </button>
+                                                </form>
                                             </div>
                                         @endif
                                         
@@ -429,6 +556,16 @@
             document.getElementById('sort').value = 'newest';
             
             window.location.href = '{{ route("products.index") }}';
+        }
+
+        function clearSearch() {
+            document.getElementById('search').value = '';
+            applyFilters();
+        }
+
+        function clearCategory() {
+            document.getElementById('category').value = '';
+            applyFilters();
         }
 
         function toggleFilters() {
